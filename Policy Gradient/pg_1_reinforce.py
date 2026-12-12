@@ -4,7 +4,7 @@ import torch.optim as optim
 from torch.distributions import Categorical
 import torch.nn.functional as F
 import gymnasium as gym
-from policy_utils import save_policy, replay_policy, record_policy
+from policy_utils import save_policy, replay_policy, record_policy, plot_data
 
 # State dimension = 8
 # Action dimension = 4
@@ -37,7 +37,7 @@ def train_policy():
     optimizer = optim.AdamW(policy.parameters(), lr=0.001)
     
     # Configs
-    num_epochs = 1000
+    num_epochs = 1500
     num_traj_per_epoch = 10
     traj_seeds = [i+10 for i in range(num_traj_per_epoch)]
     
@@ -82,6 +82,6 @@ if __name__ == "__main__":
     policy, training_losses, mean_rewards = train_policy()
     save_policy(policy)
     record_policy(policy, episodes=10, seed=10)
-    print(mean_rewards)
+    plot_data(mean_rewards)
     
         
