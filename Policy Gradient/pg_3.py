@@ -1,3 +1,6 @@
+# Additional imporovement to pg_2
+# Instead of subtracting avereage rewards, normalize the rewards to go as the advantage
+
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -81,8 +84,8 @@ def train_policy():
         # Compute Gradients
         optimizer.zero_grad()
         rewards_to_go = compute_rewards_to_go(epoch_rewards, gamma=0.99)
-        b = compute_b(rewards_to_go)
-        A = torch.cat(rewards_to_go) - b
+        all_rtg = torch.cat(rewards_to_go)
+        A = (all_rtg - all_rtg.mean())/(all_rtg.std() + 1e-8)
         log_probs = torch.cat([torch.stack(i) for i in epoch_log_prob_actions])
         loss = -(log_probs * A.to(device)).sum()/num_traj_per_epoch            
         loss.backward()
@@ -99,9 +102,9 @@ def train_policy():
         
 if __name__ == "__main__":
     policy, training_losses, mean_rewards = train_policy()
-    folder = "saved_policy/pg_2"
+    folder = "saved_policy/pg_2_adv_norm"
     save_policy(policy, folder=folder)
     record_policy(policy, episodes=10, seed=10, 
-                  folder=folder, video_folder=folder+"/videos")
+                  folder=folder, video_folder=folder + "/videos")
     plot_data(mean_rewards, folder=folder)
     plot_reward_histogram(folder=folder)
