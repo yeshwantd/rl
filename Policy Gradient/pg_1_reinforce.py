@@ -4,7 +4,7 @@ import torch.optim as optim
 from torch.distributions import Categorical
 import torch.nn.functional as F
 import gymnasium as gym
-from policy_utils import save_policy, replay_policy, record_policy, plot_data
+from policy_utils import save_policy, replay_policy, record_policy, plot_data, plot_reward_histogram
 
 # State dimension = 8
 # Action dimension = 4
@@ -39,14 +39,13 @@ def train_policy():
     # Configs
     num_epochs = 1500
     num_traj_per_epoch = 10
-    traj_seeds = [i+10 for i in range(num_traj_per_epoch)]
     
     training_losses, mean_rewards = [], []
     for epoch in range(num_epochs):
         epoch_log_prob_actions, epoch_rewards = [], []
         # Collect trajectory data
         for traj in range(num_traj_per_epoch):
-            obs, _ = env.reset(seed=traj_seeds[traj])
+            obs, _ = env.reset(seed = epoch * num_traj_per_epoch + traj)
             done = False
             traj_log_prob_actions, traj_rewards = [], []
             
@@ -74,14 +73,18 @@ def train_policy():
         
         # Bookkeeping
         training_losses.append(loss.item())
-        mean_rewards.append(sum_of_rewards.mean().item())
+        mean_reward = sum_of_rewards.mean().item()
+        mean_rewards.append(mean_reward)
+        if epoch % 100 == 0:
+            print(f"Mean Reward at epoch {epoch}: {mean_reward:.1f}")
     
     return policy, training_losses, mean_rewards
         
 if __name__ == "__main__":
     policy, training_losses, mean_rewards = train_policy()
-    save_policy(policy)
-    record_policy(policy, episodes=10, seed=10)
-    plot_data(mean_rewards)
-    
-        
+    folder="saved_policy/pg_1"
+    save_policy(policy, folder=folder)
+    record_policy(policy, episodes=10, seed=10, 
+                  folder=folder, video_folder=folder+"/videos")
+    plot_data(mean_rewards, folder=folder)
+    plot_reward_histogram(folder=folder)
